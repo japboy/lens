@@ -1,0 +1,54 @@
+packages/adapter-platform-macos/native/LensNative.h
+  s_b60c77330ea80d::t_a8898db1e2054b 40-43
+packages/adapter-platform-macos/src/source.rs
+  s_b60c77330ea80d::t_2a478c7177c367 232-247
+  s_b60c77330ea80d::t_6c5727dea87983 17,21
+  s_b60c77330ea80d::t_cbb3951b2e6edd 34
+  s_b60c77330ea80d::t_a103aa53edfd68 22
+packages/usecase/src/model.rs
+  s_b60c77330ea80d::t_a309c4e6725615 272-277,280-281
+apps/desktop/src-tauri/src/agent_runtime.rs
+  s_b60c77330ea80d::t_185b05e0fc9688 19
+  s_b60c77330ea80d::t_574f1e2ab4d589 1680-1685,1690-1692,1694
+apps/desktop/src/components/lens-agent-settings.ts
+  s_b60c77330ea80d::t_a6bb29c524c315 39-42
+apps/desktop/src-tauri/src/agent_output.rs
+  s_b60c77330ea80d::t_e1861c6bd6f479 132,192
+  s_b60c77330ea80d::t_7d467e92ad8700 495-500
+apps/desktop/src/types.ts
+  s_b60c77330ea80d::t_dc607973a63ede 353-354
+packages/usecase/src/confirm_targets.rs
+  s_b60c77330ea80d::t_eeab8089390e49 100
+  s_b60c77330ea80d::t_6f7d4f86f00552 112
+  s_b60c77330ea80d::t_f7b44376bed735 289,311-316,319,325,331,337,346,362
+  s_b60c77330ea80d::t_d48695d1388b38 171
+  s_b60c77330ea80d::t_dd6d1650555a2c 131
+  s_b60c77330ea80d::t_66bde2b8a3b358 37-38,42-48
+  s_b60c77330ea80d::t_49f4ac4a229295 152-155
+  s_b60c77330ea80d::t_8aff60683b1bb9 188
+packages/usecase/src/live_sync.rs
+  s_b60c77330ea80d::t_3ca4d2fcd512db 1-5
+packages/adapter-platform-macos/native/LensNative.m
+  s_b60c77330ea80d::t_3240d83d29e991 327-332
+  s_b60c77330ea80d::t_cf42b3b00f8c97 350
+  s_b60c77330ea80d::t_662aace1f8a73b 520-538
+  s_b60c77330ea80d::t_0c68d08f277e92 647-654
+apps/desktop/src/components/lens-overlay-view.ts
+  s_b60c77330ea80d::t_d76410e73e8c18 1648-1651,1909,1935-1936,1945,1953,1961
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "c336f80da4e28502280dda19cc2553b0803b6400",
+  "prompts": {},
+  "sessions": {
+    "s_b60c77330ea80d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6ee2968-c864-4669-b9a0-35ec6dea1527",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
