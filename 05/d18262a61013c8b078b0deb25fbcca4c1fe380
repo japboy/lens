@@ -1,0 +1,65 @@
+packages/adapter-platform-macos/native/LensNative.m
+  s_b60c77330ea80d::t_4b44950f3ce840 1391-1394,1399-1411,1413-1431,1433-1457,1459-1460,1466
+  s_b60c77330ea80d::t_ca586684f4f9de 875-876
+  s_b60c77330ea80d::t_b8bc461bce43bb 840
+  s_b60c77330ea80d::t_c471d9cbbed737 634
+  s_b60c77330ea80d::t_9522f885cfe331 832-836,839,841-846
+  s_b60c77330ea80d::t_47440ea5116a8b 904-909,919,924
+apps/desktop/src-tauri/src/agent.rs
+  s_b60c77330ea80d::t_342f7dabec86d6 2126-2143
+  s_b60c77330ea80d::t_519c25a15eda40 54
+  s_b60c77330ea80d::t_22c5793b5fe147 1122-1126,1130
+  s_b60c77330ea80d::t_5f13e8e061bb35 1127-1129
+  s_b60c77330ea80d::t_c3346dbfc3217a 2088
+  s_b60c77330ea80d::t_c9006d485edc4c 1228-1237
+  s_b60c77330ea80d::t_5138e636eac2d6 692
+packages/adapter-output-mcp/src/lib.rs
+  s_b60c77330ea80d::t_79ec467b6fcd3f 22
+  s_b60c77330ea80d::t_2ceabcf8660f10 164-169
+  s_b60c77330ea80d::t_5c61bcd0cd3733 35-38
+  s_b60c77330ea80d::t_a1ec4182362ccc 113,117-135
+apps/desktop/src-tauri/src/lib.rs
+  s_b60c77330ea80d::t_f95e344be2abaa 137
+apps/desktop/src-tauri/src/store.rs
+  s_b60c77330ea80d::t_94aa207cfe541f 58-73
+apps/desktop/src-tauri/src/agent_output.rs
+  s_b60c77330ea80d::t_7381bc52bed9d2 17-22
+  s_b60c77330ea80d::t_e6f008dcb4c188 368-379
+  s_b60c77330ea80d::t_a4849e5457b618 323-339
+  s_b60c77330ea80d::t_c6f4529c69693c 136-145
+scripts/validate-image-preset.py
+  s_b60c77330ea80d::t_343519459f51c0 142-149
+apps/desktop/src-tauri/src/app_state.rs
+  s_b60c77330ea80d::t_e0b9073cca34ea 463-466,468-485
+  s_b60c77330ea80d::t_3c61dfd29b2f4a 936-944,947
+packages/usecase/src/context.rs
+  s_b60c77330ea80d::t_e6bf9ef90d43b8 197-211
+  s_b60c77330ea80d::t_22003136d487d9 80-84,86-122
+  s_b60c77330ea80d::t_bfd4547c0ddf26 85
+packages/domain/src/projection.rs
+  s_b60c77330ea80d::t_a98ab387b3b91e 352-361
+  s_b60c77330ea80d::t_119fd1cf506a2f 468-471,474-475,481-490
+  s_b60c77330ea80d::t_fe64aa110a3a33 491-493
+scripts/validate-agent-interactions.py
+  s_b60c77330ea80d::t_8d88e5869f40cc 165
+apps/desktop/src-tauri/src/commands.rs
+  s_b60c77330ea80d::t_8fcf133c240bb3 280,287-290,292,296,298-300
+scripts/ci-plan.ts
+  s_b60c77330ea80d::t_031601cf8fa180 18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "05d18262a61013c8b078b0deb25fbcca4c1fe380",
+  "prompts": {},
+  "sessions": {
+    "s_b60c77330ea80d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6ee2968-c864-4669-b9a0-35ec6dea1527",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
