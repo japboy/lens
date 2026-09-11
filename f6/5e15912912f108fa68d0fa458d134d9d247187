@@ -1,0 +1,43 @@
+packages/domain/src/lens.rs
+  s_b60c77330ea80d::t_383af0de975154 528
+  s_b60c77330ea80d::t_e5469d640a9d14 2-3
+scripts/repository-files.ts
+  s_b60c77330ea80d::t_cc4d084319ec82 21,28,31-40,42-43
+  s_b60c77330ea80d::t_77a145133ef84d 7
+apps/desktop/src/components/lens-overlay-view.ts
+  s_b60c77330ea80d::t_20b34779aa9dff 1811,1931-1933
+packages/domain/src/model.rs
+  s_b60c77330ea80d::t_383af0de975154 4-15
+apps/desktop/src-tauri/src/agent.rs
+  s_b60c77330ea80d::t_cb8b7fbb3a325a 1701,1703
+apps/desktop/src-tauri/src/live_runtime.rs
+  s_b60c77330ea80d::t_cb8b7fbb3a325a 247,295
+apps/desktop/src-tauri/src/app_state.rs
+  s_b60c77330ea80d::t_52019ee62c3262 938
+packages/usecase/src/context.rs
+  s_b60c77330ea80d::t_383af0de975154 159
+  s_b60c77330ea80d::t_93730b81cc4526 133-143,145-146
+packages/adapter-output-mcp/src/lib.rs
+  s_b60c77330ea80d::t_77a145133ef84d 139-142
+  s_b60c77330ea80d::t_4410af076e52b3 111,131-136,179-184
+apps/desktop/src-tauri/src/agent_output.rs
+  s_b60c77330ea80d::t_74e518229c325b 24-32,145,147-150,332-333,340-343
+apps/desktop/src-tauri/src/lib.rs
+  s_b60c77330ea80d::t_30510fdfb9ec0e 826
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "f65e15912912f108fa68d0fa458d134d9d247187",
+  "prompts": {},
+  "sessions": {
+    "s_b60c77330ea80d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6ee2968-c864-4669-b9a0-35ec6dea1527",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
