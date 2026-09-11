@@ -1,0 +1,36 @@
+apps/desktop/tests/fixtures/workspace-contracts.json
+  s_b60c77330ea80d::t_85dbd00ca86ecf 1
+apps/desktop/src-tauri/src/lib.rs
+  s_b60c77330ea80d::t_6deb8fa710d680 135-153,182
+apps/desktop/src/pages/settings-page.ts
+  s_b60c77330ea80d::t_1170acd6e31cbd 9
+  s_b60c77330ea80d::t_e23f48746e8fb2 188-190
+apps/desktop/src-tauri/src/contract_tests.rs
+  s_b60c77330ea80d::t_594d785608f5d7 82-83
+apps/desktop/src-tauri/src/commands.rs
+  s_b60c77330ea80d::t_1ac6eed7ad4e7f 1528-1530
+apps/desktop/src/mode-sentinel.test.ts
+  s_b60c77330ea80d::t_1170acd6e31cbd 1-15
+apps/desktop/src/types.ts
+  s_b60c77330ea80d::t_e23f48746e8fb2 335-339
+apps/desktop/src-tauri/src/session_controls.rs
+  s_b60c77330ea80d::t_1ac6eed7ad4e7f 230-232,1039
+packages/usecase/src/session_controls.rs
+  s_b60c77330ea80d::t_1ac6eed7ad4e7f 143-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "cddda7b12a29929d8927a9092d8a8a29c09764ae",
+  "prompts": {},
+  "sessions": {
+    "s_b60c77330ea80d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6ee2968-c864-4669-b9a0-35ec6dea1527",
+        "model": "claude-opus-5"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
