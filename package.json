@@ -5,15 +5,15 @@
   "type": "module",
   "devDependencies": {
     "@iarna/toml": "3.0.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "adapter-lit-prerenderer": "workspace:*",
     "adapter-math-renderer": "workspace:*",
-    "oxfmt": "0.78.0",
-    "oxlint": "1.93.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "release-please": "17.11.2",
     "typescript": "7.0.2",
     "typescript-config": "workspace:*",
-    "vitest": "5.1.0",
+    "vitest": "5.1.2",
     "yaml": "2.9.1"
   },
   "engines": {
