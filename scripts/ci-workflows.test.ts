@@ -120,15 +120,20 @@ describe("actual workflow admission", () => {
       step.uses?.startsWith("actions/checkout@"),
     );
     expect(checkout.with["persist-credentials"]).toBe(false);
-    const tools = job.steps.find((step: { uses?: string }) =>
-      step.uses?.startsWith("jdx/mise-action@"),
-    );
+    const isMiseAction = (step: { uses?: string }) => step.uses?.startsWith("jdx/mise-action@");
+    const tools = job.steps.find(isMiseAction);
+    const repositoryTools = qualityJobs["repository-verification"].steps.find(isMiseAction);
+    expect(tools.uses).toMatch(/^jdx\/mise-action@[a-f0-9]{40}$/u);
+    expect(tools.uses).toBe(repositoryTools.uses);
     expect(tools.with).toMatchObject({
-      version: "v2026.11.8",
-      sha256: "8508adc6016766833c985f0770c136df7816c495b2e82318f8ad9c58af0c0511",
+      version: repositoryTools.with.version,
+      sha256: expect.stringMatching(/^[a-f0-9]{64}$/u),
       cache: false,
+      install: true,
       install_args: "node pnpm rust",
     });
+    expect(tools.with.version).toMatch(/^v\d{4}\.\d+\.\d+$/u);
+    expect(tools.with.sha256).not.toBe(repositoryTools.with.sha256);
     const commands = job.steps.map((step: { run?: string }) => step.run ?? "").join("\n");
     expect(commands).toContain("node scripts/run-workspace-variant.ts windows-fixture-check");
     expect(commands).toContain(
