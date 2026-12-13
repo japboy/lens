@@ -1,5 +1,9 @@
 # Previously shipped pnpm runtimes. This history never selects new installations.
 [[previous]]
+version = "12.8.1"
+archive_digest = "sha256:8eeeae4cd714b2f1755750d303f5b1bcfe23d95ed7245536305d0c3877c5ce41"
+
+[[previous]]
 version = "12.6.0"
 archive_digest = "sha256:1030f38e14fa2e6c87fe6ab0313a3bf3b794a961504f4439bad2ca2110d3583e"
 

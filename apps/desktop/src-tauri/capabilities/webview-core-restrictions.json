@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "webview-core-restrictions",
+  "description": "Preserve the core command access of existing product WebViews across the Tauri 2.13 upgrade.",
+  "windows": ["about", "lens-overlay", "settings", "settings-recovery", "target-selection-preview"],
+  "permissions": [
+    "core:path:deny-resolve-external-bin",
+    "core:tray:deny-set-icon-templated",
+    "core:tray:deny-set-native-icon",
+    "core:tray:deny-set-show-menu-on-right-click",
+    "core:tray:deny-show-menu"
+  ]
+}

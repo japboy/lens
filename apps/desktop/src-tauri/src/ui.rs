@@ -812,8 +812,7 @@ pub fn install_menu_bar<R: tauri::Runtime>(app: &mut App<R>) -> tauri::Result<()
     )?;
 
     TrayIconBuilder::with_id("lens")
-        .icon(tray_icon(false)?)
-        .icon_as_template(true)
+        .icon_templated(tray_icon(false)?)
         .tooltip("Lens — select and authenticate an AI Agent to enable target selection")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -996,13 +995,10 @@ impl<R: tauri::Runtime> TrayOutput<R> for NativeTrayOutput {
         let tray = app
             .tray_by_id("lens")
             .ok_or_else(|| "Lens tray icon is unavailable".to_string())?;
-        tray.set_icon_with_as_template(
-            Some(
-                tray_icon(presentation.select_target_enabled || presentation.live_lens_active)
-                    .map_err(|error| error.to_string())?,
-            ),
-            true,
-        )
+        tray.set_icon_templated(Some(
+            tray_icon(presentation.select_target_enabled || presentation.live_lens_active)
+                .map_err(|error| error.to_string())?,
+        ))
         .map_err(|error| error.to_string())?;
         let tooltip = if presentation.target_selection_active {
             "Lens — Lens Target selection is already active"
