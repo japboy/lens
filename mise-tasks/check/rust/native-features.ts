@@ -242,7 +242,8 @@ export function checkPortableNativeFeatures(root: string): void {
     writeFileSync(join(fixture, "lib.rs"), NATIVE_FEATURE_CONSUMER);
     writeFileSync(join(fixture, "build.rs"), "fn main() {}\n");
     copyFileSync(join(root, "Cargo.lock"), join(fixture, "Cargo.lock"));
-    cargo(["generate-lockfile", "--offline"], fixture);
+    // Refresh the fixture workspace entries using the versions in the production lock.
+    cargo(["update", "--workspace", "--offline"], fixture);
     const generated = metadata(fixture, true);
     for (const dependency of generated.packages.filter((entry) => entry.source !== null)) {
       if (
