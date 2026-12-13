@@ -2,17 +2,15 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { sha256 } from "./artifact.ts";
 import { refreshCargoLock } from "./cargo-lock.ts";
 
-const repositoryLock = readFileSync(new URL("../../Cargo.lock", import.meta.url), "utf8");
-const registryVersion = /name = "serde"\nversion = "([^"]+)"\nsource = "registry\+/u.exec(
-  repositoryLock,
-)![1]!;
+const registryVersion = "1.2.3";
+const registryIndex = "sparse+https://fixture.invalid/index/";
 const directories: string[] = [];
-let cacheSeeded = false;
-const run = (root: string, args: string[], offline = true) =>
-  execFileSync("cargo", [...args, ...(offline ? ["--offline"] : [])], {
+const run = (root: string, args: string[]) =>
+  execFileSync("cargo", [...args, "--offline"], {
     cwd: root,
     encoding: "utf8",
     timeout: 120_000,
@@ -20,33 +18,59 @@ const run = (root: string, args: string[], offline = true) =>
     stdio: ["ignore", "pipe", "pipe"],
   });
 
+function writeRegistry(root: string) {
+  mkdirSync(join(root, ".cargo"));
+  writeFileSync(
+    join(root, ".cargo", "config.toml"),
+    `[registries.fixture]
+index = "${registryIndex}"
+
+[source.fixture]
+registry = "${registryIndex}"
+replace-with = "fixture-packages"
+
+[source.fixture-packages]
+directory = "vendor"
+`,
+  );
+  const pkg = join(root, "vendor", "collision-dep");
+  mkdirSync(join(pkg, "src"), { recursive: true });
+  const manifest = `[package]\nname = "collision-dep"\nversion = "${registryVersion}"\nedition = "2021"\n[features]\nrc = []\n`;
+  writeFileSync(join(pkg, "Cargo.toml"), manifest);
+  writeFileSync(join(pkg, "src/lib.rs"), "");
+  writeFileSync(
+    join(pkg, ".cargo-checksum.json"),
+    JSON.stringify({
+      files: { "Cargo.toml": sha256(manifest), "src/lib.rs": sha256("") },
+      package: "1".repeat(64),
+    }),
+  );
+}
+
 function fixture(version: string) {
   const root = mkdtempSync(join(tmpdir(), "lens-cargo-lock-"));
   directories.push(root);
+  vi.stubEnv("CARGO_HOME", join(root, "cargo-home"));
+  writeRegistry(root);
   const baseline = join(root, "baseline");
   const candidate = join(root, "candidate");
-  for (const name of ["app", "local-serde"]) {
+  for (const name of ["app", "local-dep"]) {
     mkdirSync(join(baseline, name, "src"), { recursive: true });
     writeFileSync(join(baseline, name, "src/lib.rs"), "");
   }
   writeFileSync(
     join(baseline, "Cargo.toml"),
-    `[workspace]\nmembers = ["app", "local-serde"]\nresolver = "2"\n[workspace.package]\nversion = "${version}"\n`,
+    `[workspace]\nmembers = ["app", "local-dep"]\nresolver = "2"\n[workspace.package]\nversion = "${version}"\n`,
   );
   writeFileSync(
     join(baseline, "app/Cargo.toml"),
-    `[package]\nname = "collision-app"\nversion.workspace = true\nedition = "2021"\n[dependencies]\nlocal_serde = { package = "serde", path = "../local-serde" }\nregistry_serde = { package = "serde", version = "=${registryVersion}" }\n`,
+    `[package]\nname = "collision-app"\nversion.workspace = true\nedition = "2021"\n[dependencies]\nlocal_dep = { package = "collision-dep", path = "../local-dep" }\nregistry_dep = { package = "collision-dep", registry = "fixture", version = "=${registryVersion}" }\n`,
   );
   writeFileSync(
-    join(baseline, "local-serde/Cargo.toml"),
-    '[package]\nname = "serde"\nversion.workspace = true\nedition = "2021"\n',
+    join(baseline, "local-dep/Cargo.toml"),
+    '[package]\nname = "collision-dep"\nversion.workspace = true\nedition = "2021"\n',
   );
-  if (cacheSeeded) run(baseline, ["generate-lockfile"]);
-  else {
-    // Fetch this fixture's exact registry package before offline repair proofs on clean CI.
-    run(baseline, ["metadata", "--all-features", "--format-version", "1"], false);
-    cacheSeeded = true;
-  }
+  run(baseline, ["generate-lockfile"]);
   cpSync(baseline, candidate, { recursive: true });
   return { baseline, candidate, lock: readFileSync(join(baseline, "Cargo.lock"), "utf8") };
 }
@@ -63,19 +87,18 @@ const sourced = (lock: string) =>
   lock
     .split("[[package]]")
     .filter((entry) => /^source = /mu.test(entry))
+    .map((entry) => entry.trim())
     .sort();
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const path of directories.splice(0)) rmSync(path, { recursive: true, force: true });
 });
 
 describe("Cargo-owned workspace lock refresh", () => {
-  const nextRegistryVersion = registryVersion.replace(/\d+$/u, (patch) =>
-    String(Number(patch) + 1),
-  );
   it.each([
     ["different-version names", "0.2.0", "0.3.0"],
-    ["equal-version names", registryVersion, nextRegistryVersion],
+    ["equal-version names", registryVersion, "1.2.4"],
     ["bump into a registry version collision", "0.2.0", registryVersion],
   ])(
     "repairs real references for %s and preserves external packages",
@@ -104,12 +127,10 @@ describe("Cargo-owned workspace lock refresh", () => {
       expect(repaired).toBe(readFileSync(join(candidate, "Cargo.lock"), "utf8"));
       expect(readFileSync(join(baseline, "Cargo.lock"), "utf8")).toBe(lock);
       expect(sourced(repaired)).toEqual(sourced(lock));
-      expect(repaired).toContain(` "serde ${after}"`);
-      expect(
-        repaired.includes(
-          ` "serde ${registryVersion} (registry+https://github.com/rust-lang/crates.io-index)"`,
-        ),
-      ).toBe(after === registryVersion);
+      expect(repaired).toContain(` "collision-dep ${after}"`);
+      expect(repaired.includes(` "collision-dep ${registryVersion} (${registryIndex})"`)).toBe(
+        after === registryVersion,
+      );
     },
     120_000,
   );
