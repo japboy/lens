@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@lit-labs/ssr": "4.1.0",
-    "@types/node": "24.19.4",
+    "@types/node": "24.19.5",
     "lit": "3.3.3",
     "typescript": "7.0.2",
     "typescript-config": "workspace:*",
