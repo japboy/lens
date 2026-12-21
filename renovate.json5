@@ -88,6 +88,12 @@
       groupName: "Development tooling",
     },
     {
+      description: "Keep cargo-deny platform availability independent of other tooling updates.",
+      matchManagers: ["mise"],
+      matchDepNames: ["aqua:EmbarkStudios/cargo-deny"],
+      groupName: "cargo-deny",
+    },
+    {
       description: "GitHub Actions updates share a CI group.",
       matchManagers: ["github-actions"],
       groupName: "GitHub Actions",
