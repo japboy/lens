@@ -220,6 +220,7 @@ export function renderMarkdownFragment(markdown: string): DocumentFragment {
     ...SANITIZE_OPTIONS,
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!baseline) return document.createDocumentFragment();
   if (!hasMath) return baseline;
   // Choose a deterministic marker absent from normalized user text. HTML entities
   // therefore cannot forge a marker. Only text nodes, never attributes, authorize insertion.
@@ -231,10 +232,11 @@ export function renderMarkdownFragment(markdown: string): DocumentFragment {
   let markerIndex = 0;
   while (occupiedMarkers.has(String(markerIndex))) markerIndex++;
   prefix = `LENSMATH${markerIndex}_`;
-  const fragment = DOMPurify.sanitize(parser.parser(tokens), {
-    ...SANITIZE_OPTIONS,
-    RETURN_DOM_FRAGMENT: true,
-  });
+  const fragment =
+    DOMPurify.sanitize(parser.parser(tokens), {
+      ...SANITIZE_OPTIONS,
+      RETURN_DOM_FRAGMENT: true,
+    }) ?? document.createDocumentFragment();
   const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
@@ -276,10 +278,12 @@ export function renderMarkdown(markdown: string): string {
 }
 
 export function sanitizeMermaidSvg(svg: string): DocumentFragment {
-  return mermaidSvgSanitizer.sanitize(svg, {
-    ...MERMAID_SVG_SANITIZE_OPTIONS,
-    RETURN_DOM_FRAGMENT: true,
-  });
+  return (
+    mermaidSvgSanitizer.sanitize(svg, {
+      ...MERMAID_SVG_SANITIZE_OPTIONS,
+      RETURN_DOM_FRAGMENT: true,
+    }) ?? document.createDocumentFragment()
+  );
 }
 
 export function externalMarkdownUrl(href: string): string | undefined {

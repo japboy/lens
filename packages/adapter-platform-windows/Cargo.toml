@@ -18,7 +18,7 @@ uuid.workspace = true
 base64.workspace = true
 domain.workspace = true
 usecase.workspace = true
-tokio = { version = "=1.54.1", features = ["macros", "rt", "time"] }
+tokio = { version = "=1.54.2", features = ["macros", "rt", "time"] }
 
 [lints]
 workspace = true

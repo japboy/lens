@@ -1,9 +1,23 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
+import DOMPurify from "dompurify";
+import { describe, expect, it, vi } from "vitest";
 import { externalMarkdownUrl, renderMarkdown, sanitizeMermaidSvg } from "./markdown";
 
 describe("Agent Markdown rendering", () => {
+  it("renders nothing when sanitization returns null", () => {
+    const purifier: {
+      sanitize(html: string, options: { RETURN_DOM_FRAGMENT: true }): DocumentFragment | null;
+    } = DOMPurify;
+    const sanitize = vi.spyOn(purifier, "sanitize").mockReturnValueOnce(null);
+    try {
+      expect(renderMarkdown("**private** $x$")).toBe("");
+      expect(sanitize).toHaveBeenCalledTimes(1);
+    } finally {
+      sanitize.mockRestore();
+    }
+  });
+
   it("renders the GitHub Flavored Markdown constructs used by Agent responses", () => {
     const rendered = renderMarkdown(`
 ## Summary
