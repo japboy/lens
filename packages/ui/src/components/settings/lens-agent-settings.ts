@@ -31,6 +31,9 @@ import {
   type AgentIntent,
 } from "../../contracts/events";
 
+// Matches ExternalAgentProfile::ANTIGRAVITY_ID, which has a reserved slot after migration.
+const ANTIGRAVITY_PRESET_ID = "3a6c681c-989a-4132-a8cd-1c82025a457d";
+
 @customElement("lens-agent-settings")
 export class LensAgentSettings extends LitElement {
   @property({ attribute: false })
@@ -132,7 +135,11 @@ export class LensAgentSettings extends LitElement {
     };
     this.draftRevision += 1;
   }
+  private get presetLimitReached(): boolean {
+    return Object.keys(this.drafts).filter((id) => id !== ANTIGRAVITY_PRESET_ID).length >= 16;
+  }
   private addProfile(): void {
+    if (this.presetLimitReached) return;
     const id = crypto.randomUUID();
     this.drafts = { ...this.drafts, [id]: { id, name: "", command: "", args: [] } };
     this.argumentDrafts = { ...this.argumentDrafts, [id]: "" };
@@ -207,7 +214,7 @@ export class LensAgentSettings extends LitElement {
         <button
           type="button"
           data-lens-button-role="normal"
-          ?disabled=${controlsDisabled || Object.keys(this.drafts).length >= 16}
+          ?disabled=${controlsDisabled || this.presetLimitReached}
           @click=${() => this.addProfile()}
         >
           Add Preset

@@ -1,6 +1,7 @@
 //! Durable metadata only. Reading this store never connects to an Agent.
-use crate::model::AgentKind;
+use crate::model::{AgentKind, ExternalAgentProfile};
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
+use sha2::{Digest, Sha256};
 use std::{collections::HashSet, path::Path, sync::Mutex, time::Duration};
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
@@ -12,6 +13,20 @@ const MAX_TITLE_CHARS: usize = 120;
 pub(crate) struct HistorySource {
     pub agent: AgentKind,
     pub invocation: String,
+}
+
+impl HistorySource {
+    pub(crate) fn external(profile: &ExternalAgentProfile) -> Result<Self, String> {
+        let bytes = serde_json::to_vec(&(&profile.command, &profile.args))
+            .map_err(|error| error.to_string())?;
+        Ok(Self {
+            agent: AgentKind::External(profile.id),
+            invocation: Sha256::digest(bytes)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect(),
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -264,16 +279,19 @@ impl HistoryStore {
                    state INTEGER NOT NULL CHECK(state IN (0,1,2)), can_load INTEGER CHECK(can_load IN (0,1)),
                    revision INTEGER NOT NULL,
                    PRIMARY KEY(agent, invocation, cwd, session_id));
-                 PRAGMA user_version = 2;"
+                 PRAGMA user_version = 3;"
             ).map_err(error)?,
-            1 | 2 => {
+            1..=3 => {
                 // Validate the expected schema before exposing a supposedly usable cache.
                 tx.prepare("SELECT title, provider_updated_at, local_activity_at, state, can_load, revision FROM history_entries LIMIT 0").map_err(error)?;
                 tx.prepare("SELECT revision,checked_at,outcome,notice FROM history_scans LIMIT 0").map_err(error)?;
                 tx.query_row("SELECT revision FROM history_clock WHERE id = 1", [], |r| r.get::<_, i64>(0)).map_err(error)?;
                 if version == 1 {
                     Self::migrate_titles(&tx)?;
-                    tx.pragma_update(None, "user_version", 2).map_err(error)?;
+                }
+                if version < 3 {
+                    Self::migrate_antigravity(&tx)?;
+                    tx.pragma_update(None, "user_version", 3).map_err(error)?;
                 }
             }
             _ => return Err(error(format!("unsupported schema version {version}"))),
@@ -282,6 +300,24 @@ impl HistoryStore {
         Ok(Self {
             connection: Mutex::new(connection),
         })
+    }
+
+    fn migrate_antigravity(tx: &Transaction<'_>) -> Result<(), String> {
+        // Only the original preset command may inherit the managed session namespace.
+        let preset = ExternalAgentProfile::antigravity_preset();
+        let target = HistorySource::external(&preset)?;
+        let key = agent_key(&target)?;
+        for table in ["history_entries", "history_scans"] {
+            tx.execute(
+                &format!(
+                    "UPDATE {table} SET agent = ?1, invocation = ?2
+                          WHERE agent = ?3 AND invocation = 'managed-antigravity-v1'"
+                ),
+                params![key, target.invocation, r#""antigravity""#],
+            )
+            .map_err(error)?;
+        }
+        Ok(())
     }
 
     fn migrate_titles(tx: &Transaction<'_>) -> Result<(), String> {
@@ -985,6 +1021,57 @@ mod tests {
     }
 
     #[test]
+    fn migrates_managed_antigravity_sessions_and_scans_once() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("history.sqlite3");
+        let store = HistoryStore::open(&path).unwrap();
+        let entry = local("same-id");
+        store.record_local(&source(), &entry).unwrap();
+        drop(store);
+        let db = Connection::open(&path).unwrap();
+        db.execute_batch(
+            r#"
+            PRAGMA user_version = 2;
+            INSERT INTO history_entries
+                SELECT '"antigravity"', 'managed-antigravity-v1', cwd, session_id, title,
+                       provider_updated_at, local_activity_at, state, can_load, revision
+                FROM history_entries;
+            INSERT INTO history_scans (agent, invocation, cwd, revision, checked_at)
+                VALUES ('"antigravity"', 'managed-antigravity-v1', '/work', 1, 'before');
+        "#,
+        )
+        .unwrap();
+        drop(db);
+
+        let mut config = crate::model::AppConfig::new("/work".into());
+        let preset = ExternalAgentProfile::antigravity_preset();
+        let agent = AgentKind::External(preset.id);
+        let cli = crate::history_catalog::source(&config, agent).unwrap();
+        config
+            .external_agents
+            .iter_mut()
+            .find(|p| p.id == preset.id)
+            .unwrap()
+            .command = "/other".into();
+        let edited = crate::history_catalog::source(&config, agent).unwrap();
+        for _ in 0..2 {
+            let store = HistoryStore::open(&path).unwrap();
+            let expected = std::slice::from_ref(&entry);
+            assert_eq!(store.entries(&cli, "/work").unwrap(), expected);
+            assert_eq!(store.entries(&source(), "/work").unwrap(), expected);
+            assert!(store.entries(&edited, "/work").unwrap().is_empty());
+            assert_eq!(
+                store
+                    .scan_summary(&cli, "/work")
+                    .unwrap()
+                    .checked_at
+                    .as_deref(),
+                Some("before")
+            );
+        }
+    }
+
+    #[test]
     fn migrates_existing_titles_without_changing_other_metadata() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("history.sqlite3");
@@ -1031,7 +1118,7 @@ mod tests {
                     .unwrap()
                     .pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
                     .unwrap(),
-                2
+                3
             );
         }
     }

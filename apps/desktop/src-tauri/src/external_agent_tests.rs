@@ -372,33 +372,48 @@ async fn missing_external_profile_never_installs_a_managed_runtime() {
 async fn installed_goose_resolver_and_readiness_session() {
     let path = std::env::var_os("LENS_GOOSE_EXECUTABLE")
         .expect("set LENS_GOOSE_EXECUTABLE to an absolute Goose CLI path");
+    let selected = verify_cli_session(profile(path.into()), &["acp"]).await;
+    assert!(!selected.supports_logout);
+}
+
+#[tokio::test]
+#[ignore = "Explicit opt-in: creates an empty ACP session using the installed Antigravity CLI"]
+async fn installed_antigravity_resolver_and_readiness_session() {
+    let mut preset = crate::model::ExternalAgentProfile::antigravity_preset();
+    if let Some(path) = std::env::var_os("LENS_ANTIGRAVITY_EXECUTABLE") {
+        preset.command = path.into();
+    }
+    verify_cli_session(preset, &["acp", "--process-per-session"]).await;
+}
+
+async fn verify_cli_session(
+    preset: crate::model::ExternalAgentProfile,
+    args: &[&str],
+) -> AgentSelectionState {
     let state = crate::test_support::state();
-    let directory = std::env::temp_dir().join(format!("lens-goose-readiness-{}", Uuid::new_v4()));
-    std::fs::create_dir_all(&directory).unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    let agent = AgentKind::External(preset.id);
     {
         let mut snapshot = state.runtime.write().unwrap();
-        snapshot.config.external_agents = vec![profile(path.into())];
-        snapshot.config.agent = external();
-        snapshot.config.working_directory = directory.clone();
+        snapshot.config.external_agents = vec![preset];
+        snapshot.config.agent = agent;
+        snapshot.config.working_directory = directory.path().to_owned();
     }
     let app = app(state);
-    let selected = select_agent(app.handle().clone(), external())
-        .await
-        .unwrap();
+    let selected = select_agent(app.handle().clone(), agent).await.unwrap();
     assert_eq!(
         selected.stage,
         AgentSelectionStage::Selected,
         "{:?}",
         selected.error
     );
-    assert!(!selected.supports_logout);
-    let runtime = agent_runtime::resolve_installed(app.handle(), external())
+    let runtime = agent_runtime::resolve_installed(app.handle(), agent)
         .await
         .unwrap()
         .unwrap();
     assert!(runtime.installation.is_none());
-    assert_eq!(runtime.args, ["acp"]);
-    std::fs::remove_dir_all(directory).unwrap();
+    assert_eq!(runtime.args, args);
+    selected
 }
 
 #[tokio::test]

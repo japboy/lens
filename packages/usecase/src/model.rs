@@ -18,12 +18,11 @@ use crate::platform::WindowPickerReply;
 pub enum AgentKind {
     Claude,
     Codex,
-    Antigravity,
     External(Uuid),
 }
 
 impl AgentKind {
-    pub const MANAGED: [Self; 3] = [Self::Claude, Self::Codex, Self::Antigravity];
+    pub const MANAGED: [Self; 2] = [Self::Claude, Self::Codex];
 
     pub fn is_external(self) -> bool {
         matches!(self, Self::External(_))
@@ -60,6 +59,7 @@ impl ExternalAgentProfile {
             Self::copilot_preset(),
             Self::goose_preset(),
             Self::grok_preset(),
+            Self::antigravity_preset(),
         ]
     }
 
@@ -81,6 +81,18 @@ impl ExternalAgentProfile {
             args: vec!["acp".into()],
         }
     }
+    pub const ANTIGRAVITY_ID: Uuid = Uuid::from_u128(0x3a6c681c989a4132a8cd1c82025a457d);
+
+    pub fn antigravity_preset() -> Self {
+        Self {
+            projection_layout: ProjectionLayout::Compact,
+            id: Self::ANTIGRAVITY_ID,
+            name: "Google Antigravity".into(),
+            command: "agy".into(),
+            args: vec!["acp".into(), "--process-per-session".into()],
+        }
+    }
+
     pub fn grok_preset() -> Self {
         Self {
             projection_layout: ProjectionLayout::Structured,
@@ -341,6 +353,10 @@ impl AppConfig {
         }
     }
 
+    pub fn can_add_external_agent(&self) -> bool {
+        self.external_agents.len() < external_agent_capacity(&self.external_agents)
+    }
+
     pub fn reset_external_agents(&mut self) {
         self.external_agents = ExternalAgentProfile::bundled_presets();
         self.agent_preferences
@@ -365,9 +381,7 @@ impl AppConfig {
                 .find(|profile| profile.id == id)
                 .map(|profile| profile.projection_layout)
                 .unwrap_or_default(),
-            AgentKind::Claude | AgentKind::Codex | AgentKind::Antigravity => {
-                ProjectionLayout::Compact
-            }
+            AgentKind::Claude | AgentKind::Codex => ProjectionLayout::Compact,
         }
     }
 
@@ -414,6 +428,10 @@ impl AppConfig {
             && self.mcp_apps_servers == other.mcp_apps_servers
     }
 
+    pub fn settings_require_antigravity_migration(bytes: &[u8]) -> Result<bool, serde_json::Error> {
+        Ok(serde_json::from_slice::<AppConfigWire>(bytes)?.requires_antigravity_migration())
+    }
+
     pub fn settings_require_prompt_migration(bytes: &[u8]) -> Result<bool, serde_json::Error> {
         let value: serde_json::Value = serde_json::from_slice(bytes)?;
         Ok(current_catalog_needs_selection(&value["prompt_presets"])
@@ -425,17 +443,34 @@ impl AppConfig {
         bytes: &[u8],
         default_working_directory: PathBuf,
     ) -> Result<Self, serde_json::Error> {
-        let wire: AppConfigWire = serde_json::from_slice(bytes)?;
+        let mut wire: AppConfigWire = serde_json::from_slice(bytes)?;
+        wire.migrate_managed_antigravity()
+            .map_err(serde::de::Error::custom)?;
         wire.into_config(default_working_directory)
             .map_err(serde::de::Error::custom)
     }
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum SavedAgent {
+    Antigravity,
+    #[serde(untagged)]
+    Current(AgentKind),
+}
+
+#[derive(Default, Deserialize)]
+struct SavedPreferences {
+    antigravity: Option<crate::agent_preferences::AgentDefaults>,
+    #[serde(flatten)]
+    current: crate::agent_preferences::AgentPreferences,
+}
+
+#[derive(Deserialize)]
 #[serde(default)]
 struct AppConfigWire {
-    agent_preferences: crate::agent_preferences::AgentPreferences,
-    agent: AgentKind,
+    agent_preferences: SavedPreferences,
+    agent: SavedAgent,
     #[serde(deserialize_with = "present_directory")]
     working_directory: Option<PathBuf>,
     #[serde(deserialize_with = "present_external_agents")]
@@ -511,7 +546,7 @@ fn present_directory<'de, D: serde::Deserializer<'de>>(
 impl Default for AppConfigWire {
     fn default() -> Self {
         Self {
-            agent: AgentKind::Claude,
+            agent: SavedAgent::Current(AgentKind::Claude),
             agent_preferences: Default::default(),
             working_directory: None,
             external_agents: None,
@@ -521,11 +556,62 @@ impl Default for AppConfigWire {
     }
 }
 
+// Reserve a slot for the former built-in even when all 16 profile slots were occupied.
+fn external_agent_capacity(profiles: &[ExternalAgentProfile]) -> usize {
+    16 + usize::from(
+        profiles
+            .iter()
+            .any(|p| p.id == ExternalAgentProfile::ANTIGRAVITY_ID),
+    )
+}
+
 impl AppConfigWire {
+    fn requires_antigravity_migration(&self) -> bool {
+        matches!(self.agent, SavedAgent::Antigravity)
+            || self.agent_preferences.antigravity.is_some()
+    }
+
+    fn migrate_managed_antigravity(&mut self) -> Result<(), String> {
+        if !self.requires_antigravity_migration() {
+            return Ok(());
+        }
+
+        let preset = ExternalAgentProfile::antigravity_preset();
+        let id = preset.id;
+        let profiles = self.external_agents.get_or_insert_default();
+        if let Some(existing) = profiles.iter().find(|p| p.id == id) {
+            if existing != &preset {
+                return Err("The Antigravity preset ID is already used by another profile.".into());
+            }
+        } else {
+            profiles.push(preset);
+        }
+        if let Some(defaults) = self.agent_preferences.antigravity.take() {
+            self.agent_preferences
+                .current
+                .external
+                .entry(id)
+                .or_insert(defaults);
+        }
+        if matches!(self.agent, SavedAgent::Antigravity) {
+            self.agent = SavedAgent::Current(AgentKind::External(id));
+        }
+        Ok(())
+    }
+
     fn into_config(self, default_working_directory: PathBuf) -> Result<AppConfig, String> {
+        let SavedAgent::Current(agent) = self.agent else {
+            return Err("Use the external Google Antigravity preset.".into());
+        };
+        let agent_preferences = self.agent_preferences.current;
+        if self.agent_preferences.antigravity.is_some() {
+            return Err("Use the external Google Antigravity preset.".into());
+        }
         let external_agents = self.external_agents.unwrap_or_default();
-        if external_agents.len() > 16 {
-            return Err("At most 16 external Agent profiles are supported.".into());
+        if external_agents.len() > external_agent_capacity(&external_agents) {
+            return Err(
+                "At most 16 external Agent profiles plus Google Antigravity are supported.".into(),
+            );
         }
         let mut ids = std::collections::HashSet::new();
         for profile in &external_agents {
@@ -534,13 +620,12 @@ impl AppConfigWire {
                 return Err("External Agent profile IDs must be unique.".into());
             }
         }
-        if let AgentKind::External(id) = self.agent {
+        if let AgentKind::External(id) = agent {
             if !ids.contains(&id) {
                 return Err("Selected external Agent profile does not exist.".into());
             }
         }
-        if self
-            .agent_preferences
+        if agent_preferences
             .external
             .keys()
             .any(|id| !ids.contains(id))
@@ -551,10 +636,10 @@ impl AppConfigWire {
             "Saved settings have no prompt catalog. Restore or explicitly recreate the catalog.",
         )?.normalize()?;
         Ok(AppConfig {
-            agent: self.agent,
+            agent,
             external_agents,
             mcp_apps_servers: self.mcp_apps_servers,
-            agent_preferences: self.agent_preferences,
+            agent_preferences,
             working_directory: self.working_directory.unwrap_or(default_working_directory),
             agent_prompt_template: prompt_presets.selected().template.clone(),
             prompt_presets,
@@ -1292,10 +1377,7 @@ mod tests {
     fn external_profiles_preserve_managed_wire_and_reject_invalid_catalogs() {
         assert_eq!(serde_json::to_value(AgentKind::Claude).unwrap(), "claude");
         assert_eq!(serde_json::to_value(AgentKind::Codex).unwrap(), "codex");
-        assert_eq!(
-            serde_json::to_value(AgentKind::Antigravity).unwrap(),
-            "antigravity"
-        );
+        assert!(serde_json::from_str::<AgentKind>(r#""antigravity""#).is_err());
         let id = Uuid::from_u128(1);
         let profile = ExternalAgentProfile {
             projection_layout: Default::default(),
@@ -1332,21 +1414,87 @@ mod tests {
     }
 
     #[test]
-    fn managed_antigravity_and_legacy_settings_preserve_agent_identity() {
-        for agent in AgentKind::MANAGED {
-            let mut config = AppConfig::new("/fixture".into());
-            config.agent = agent;
-            let mut wire = serde_json::to_value(&config).unwrap();
-            wire["agent_preferences"]
-                .as_object_mut()
+    fn migrates_antigravity_selection_and_preferences_once() {
+        let preset = ExternalAgentProfile::antigravity_preset();
+        assert_eq!(
+            preset.id.to_string(),
+            "3a6c681c-989a-4132-a8cd-1c82025a457d"
+        );
+        assert_eq!(preset.command, PathBuf::from("agy"));
+        assert_eq!(preset.args, ["acp", "--process-per-session"]);
+        let mut initial = AppConfig::new("/fixture".into());
+        initial.external_agents.retain(|p| p.id != preset.id);
+        let mut saved = serde_json::to_value(&initial).unwrap();
+        saved["agent"] = "antigravity".into();
+        let decode = |wire: &serde_json::Value| {
+            AppConfig::decode_settings(&serde_json::to_vec(wire).unwrap(), "/fixture".into())
                 .unwrap()
-                .remove("antigravity");
-            let restored =
-                AppConfig::decode_settings(&serde_json::to_vec(&wire).unwrap(), "/fixture".into())
-                    .unwrap();
-            assert_eq!(restored, config);
-            assert!(!restored.agent.is_external());
-        }
+        };
+        assert!(serde_json::from_value::<AppConfig>(saved.clone()).is_err());
+        let selected = AgentKind::External(preset.id);
+        assert_eq!(decode(&saved).agent, selected);
+        saved["agent_preferences"]["antigravity"] = serde_json::json!({
+            "choices": [{"config_id": "model", "value": "gemini-model"}],
+            "tools": {"execute": "allow"}
+        });
+        assert!(AppConfig::settings_require_antigravity_migration(
+            &serde_json::to_vec(&saved).unwrap()
+        )
+        .unwrap());
+        let mut migrated = decode(&saved);
+        assert_eq!(migrated.agent, selected);
+        assert_eq!(migrated.external_agents.last(), Some(&preset));
+        assert_eq!(
+            migrated.agent_preferences.get(selected).choices[0].value,
+            "gemini-model"
+        );
+        let current = serde_json::to_value(&migrated).unwrap();
+        assert!(current["agent_preferences"].get("antigravity").is_none());
+        assert_eq!(
+            current["agent_preferences"]["external"][preset.id.to_string()]["tools"]["execute"],
+            "allow"
+        );
+        assert!(!AppConfig::settings_require_antigravity_migration(
+            &serde_json::to_vec(&current).unwrap()
+        )
+        .unwrap());
+        assert_eq!(decode(&current), migrated);
+        migrated.agent = AgentKind::Claude;
+        migrated.external_agents.retain(|p| p.id != preset.id);
+        migrated.agent_preferences.external.remove(&preset.id);
+        assert_eq!(decode(&serde_json::to_value(migrated).unwrap()), initial);
+    }
+
+    #[test]
+    fn migration_preserves_all_sixteen_existing_profiles_and_their_selection() {
+        let mut config = AppConfig::new("/fixture".into());
+        config.external_agents = (1..=16)
+            .map(|n| ExternalAgentProfile {
+                id: Uuid::from_u128(n),
+                ..ExternalAgentProfile::copilot_preset()
+            })
+            .collect();
+        config.agent = AgentKind::External(config.external_agents[0].id);
+        assert!(!config.can_add_external_agent());
+        let mut saved = serde_json::to_value(&config).unwrap();
+        saved["agent_preferences"]["antigravity"] = serde_json::json!({});
+        let migrated =
+            AppConfig::decode_settings(&serde_json::to_vec(&saved).unwrap(), "/fixture".into())
+                .unwrap();
+        assert_eq!(migrated.agent, config.agent);
+        assert_eq!(migrated.external_agents[..16], config.external_agents);
+        assert_eq!(migrated.external_agents.len(), 17);
+        assert!(!migrated.can_add_external_agent());
+        assert_eq!(
+            serde_json::from_value::<AppConfig>(serde_json::to_value(&migrated).unwrap()).unwrap(),
+            migrated
+        );
+        config
+            .external_agents
+            .push(ExternalAgentProfile::goose_preset());
+        assert!(
+            serde_json::from_value::<AppConfig>(serde_json::to_value(config).unwrap()).is_err()
+        );
     }
     #[test]
     fn initial_external_profiles_have_stable_distinct_ids_and_literal_commands() {
@@ -1411,6 +1559,7 @@ mod tests {
                 ExternalAgentProfile::copilot_preset(),
                 ExternalAgentProfile::goose_preset(),
                 ExternalAgentProfile::grok_preset(),
+                ExternalAgentProfile::antigravity_preset(),
             ]
         );
     }
@@ -1424,6 +1573,7 @@ mod tests {
                 ExternalAgentProfile::copilot_preset(),
                 ExternalAgentProfile::goose_preset(),
                 ExternalAgentProfile::grok_preset(),
+                ExternalAgentProfile::antigravity_preset(),
             ]
         );
         for marker in [None, Some(0), Some(1), Some(99)] {

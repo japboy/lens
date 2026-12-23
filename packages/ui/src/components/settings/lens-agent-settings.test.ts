@@ -106,33 +106,8 @@ it("uses one Agent menu and keeps managed agents non-deletable", async () => {
   expect(command(element)).toBeNull();
   expect(button(element, "Delete Preset")).toBeUndefined();
   await choose(element, "codex");
-  expect(button(element, "Delete Preset")).toBeUndefined();
-  await choose(element, "antigravity");
   expect(command(element)).toBeNull();
   expect(button(element, "Delete Preset")).toBeUndefined();
-});
-it("selects Antigravity as a managed runtime and preserves external presets", async () => {
-  const { element, intents } = await mount();
-  const presets = structuredClone(element.profiles);
-  await choose(element, "antigravity");
-  expect(intents.at(-1)).toEqual({ type: "select", agent: "antigravity" });
-  element.selection = { ...element.selection!, candidate: "antigravity" };
-  element.runtime = { agent: "antigravity", stage: "not_installed", downloaded_bytes: 0 };
-  await element.updateComplete;
-  expect(command(element)).toBeNull();
-  expect(button(element, "Delete Preset")).toBeUndefined();
-  button(element, "Install").click();
-  expect(intents.at(-1)).toEqual({ type: "update-managed-agent", agent: "antigravity" });
-  element.runtime = {
-    agent: "antigravity",
-    stage: "ready",
-    downloaded_bytes: 0,
-    current_version: "1.2.1",
-  };
-  await element.updateComplete;
-  button(element, "Update").click();
-  expect(intents.at(-1)).toEqual({ type: "update-managed-agent", agent: "antigravity" });
-  expect(element.profiles).toEqual(presets);
 });
 it("sorts all Agent choices without reordering saved presets or changing duplicate identities", async () => {
   const element = new LensAgentSettings();
@@ -160,7 +135,6 @@ it("sorts all Agent choices without reordering saved presets or changing duplica
     "profile-3",
     "codex",
     "claude",
-    "antigravity",
     "profile-0",
     "profile-4",
     "profile-6",
@@ -447,6 +421,34 @@ it("releases the document Escape listener on removal and reconnects without stal
   }
 });
 
+it.each([true, false])(
+  "allows 16 ordinary presets including drafts with reserved Antigravity present: %s",
+  async (includeAntigravity) => {
+    const { element } = await mount();
+    const ordinary = Array.from({ length: 15 }, (_, index) => ({
+      id: `profile-${index + 1}`,
+      name: "Google Antigravity",
+      command: "agy",
+      args: ["acp"],
+    }));
+    const renamed = {
+      id: "3a6c681c-989a-4132-a8cd-1c82025a457d",
+      name: "Renamed preset",
+      command: "/custom/agy",
+      args: ["acp"],
+    };
+    element.profiles = includeAntigravity ? [...ordinary, renamed] : ordinary;
+    await element.updateComplete;
+    expect(button(element, "Add Preset").disabled).toBe(false);
+    button(element, "Add Preset").click();
+    await element.updateComplete;
+    expect(button(element, "Add Preset").disabled).toBe(true);
+    button(element, "Discard Draft").click();
+    await element.updateComplete;
+    expect(button(element, "Add Preset").disabled).toBe(false);
+  },
+);
+
 it("keeps Add Preset available while Claude is displayed", async () => {
   const { element } = await mount();
   element.selection = { ...element.selection!, candidate: "claude" };
@@ -670,6 +672,12 @@ it("renders all first-run external presets with managed agents in the single sel
       command: "grok",
       args: ["agent", "stdio"],
     },
+    {
+      id: "3a6c681c-989a-4132-a8cd-1c82025a457d",
+      name: "Google Antigravity",
+      command: "agy",
+      args: ["acp", "--process-per-session"],
+    },
   ];
   const element = new LensAgentSettings();
   element.selection = { stage: "unselected", supports_logout: false, auth_methods: [] };
@@ -687,7 +695,7 @@ it("renders all first-run external presets with managed agents in the single sel
     "ChatGPT Codex · Built-in",
     "Claude Code · Built-in",
     "GitHub Copilot",
-    "Google Antigravity · Built-in",
+    "Google Antigravity",
     "Goose",
     "Grok Build",
   ]);
@@ -697,6 +705,13 @@ it("renders all first-run external presets with managed agents in the single sel
   expect(command(element).value).toBe("copilot");
   expect(argumentsField(element).value).toBe("--acp --stdio");
   expect(intents).toEqual([{ type: "select", agent: { external: presets[0]!.id } }]);
+  const antigravity = presets[3]!;
+  await choose(element, antigravity.id);
+  expect(intents.at(-1)).toEqual({ type: "select", agent: { external: antigravity.id } });
+  expect(command(element).value).toBe("agy");
+  expect(argumentsField(element).value).toBe("acp --process-per-session");
+  expect(button(element, "Install")).toBeUndefined();
+  expect(button(element, "Update")).toBeUndefined();
   expect(button(element, "Delete Preset")).toBeDefined();
 });
 
@@ -719,7 +734,7 @@ it("resets saved edits and unsaved drafts only after acceptance and invalidates 
     element
       .querySelector<LensSelect>("lens-select")!
       .shadowRoot!.querySelectorAll('[role="option"]'),
-  ).toHaveLength(4);
+  ).toHaveLength(3);
   expect(intents).toHaveLength(count);
   await choose(element, "profile-1");
   expect(command(element).value).toBe("goose");

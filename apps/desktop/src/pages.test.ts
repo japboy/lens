@@ -2285,6 +2285,12 @@ it.each(["cancel", "success", "failure"] as const)(
             },
             { id: "preset-goose", name: "Goose", command: "goose", args: ["acp"] },
             { id: "preset-grok", name: "Grok Build", command: "grok", args: ["agent", "stdio"] },
+            {
+              id: "preset-antigravity",
+              name: "Google Antigravity",
+              command: "agy",
+              args: ["acp", "--process-per-session"],
+            },
           ],
         };
         snapshot.revision++;
@@ -2338,16 +2344,11 @@ it.each(["cancel", "success", "failure"] as const)(
                 "ChatGPT Codex · Built-in",
                 "Claude Code · Built-in",
                 "GitHub Copilot",
-                "Google Antigravity · Built-in",
+                "Google Antigravity",
                 "Goose",
                 "Grok Build",
               ]
-            : [
-                "ChatGPT Codex · Built-in",
-                "Claude Code · Built-in",
-                "Google Antigravity · Built-in",
-                "New preset (unsaved)",
-              ],
+            : ["ChatGPT Codex · Built-in", "Claude Code · Built-in", "New preset (unsaved)"],
         );
       });
       expect(invoke).not.toHaveBeenCalledWith("set_agent", expect.anything());

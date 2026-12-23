@@ -77,7 +77,7 @@ describe("Lens view model", () => {
     expect(compareAgentNames("Agent", "Agents")).toBeLessThan(0);
     expect(compareAgentNames("\u{00c4}", "\u{00e4}")).toBeLessThan(0);
   });
-  it("keeps managed Antigravity defaults separate from other providers", () => {
+  it("keeps migrated Antigravity preset defaults separate from other providers", () => {
     const antigravity = {
       choices: [{ config_id: "model", value: "gemini" }],
       tools: {
@@ -91,13 +91,18 @@ describe("Lens view model", () => {
         other: "ask",
       } as const,
     };
-    expect(agentLabel("antigravity")).toBe("Google Antigravity");
-    expect(sameAgent("antigravity", "codex")).toBe(false);
-    expect(sameAgent("antigravity", { external: "antigravity" })).toBe(false);
-    expect(agentDefaults({ agent: "antigravity", agent_preferences: { antigravity } })).toBe(
-      antigravity,
-    );
-    expect(agentDefaults({ agent: "claude", agent_preferences: { antigravity } })).toBeUndefined();
+    const profile = {
+      id: "3a6c681c-989a-4132-a8cd-1c82025a457d",
+      name: "Google Antigravity",
+      command: "agy",
+      args: ["acp", "--process-per-session"],
+    };
+    const agent = { external: profile.id };
+    const agent_preferences = { external: { [profile.id]: antigravity } };
+    expect(agentLabel(agent, [profile])).toBe("Google Antigravity");
+    expect(sameAgent(agent, "codex")).toBe(false);
+    expect(agentDefaults({ agent, agent_preferences })).toBe(antigravity);
+    expect(agentDefaults({ agent: "claude", agent_preferences })).toBeUndefined();
   });
   it("defines every managed Agent runtime stage and its active states", () => {
     const stages: AgentRuntimeStage[] = [

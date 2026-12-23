@@ -176,8 +176,9 @@ impl ConfigStore {
             }
             Err(error) => return Err(format!("Unable to read Lens settings: {error}")),
         };
-        let migrate = AppConfig::settings_require_prompt_migration(&bytes)
-            .map_err(|error| error.to_string())?;
+        let migrate = Self::migration_backup(&bytes)
+            .map_err(|error| error.to_string())?
+            .is_some();
         let config = AppConfig::decode_settings(&bytes, defaults.working_directory.clone())
             .map_err(|error| format!("Unable to decode Lens settings: {error}"))?;
         if migrate {
@@ -209,17 +210,26 @@ impl ConfigStore {
         self.try_load().expect("load valid test settings")
     }
 
-    fn backup_legacy(&self, bytes: &[u8]) -> io::Result<()> {
-        if !AppConfig::settings_require_prompt_migration(bytes).map_err(io::Error::other)? {
-            return Ok(());
+    fn migration_backup(bytes: &[u8]) -> io::Result<Option<&'static str>> {
+        if AppConfig::settings_require_prompt_migration(bytes).map_err(io::Error::other)? {
+            Ok(Some("prompt-presets-v2"))
+        } else if AppConfig::settings_require_antigravity_migration(bytes)
+            .map_err(io::Error::other)?
+        {
+            Ok(Some("antigravity-cli"))
+        } else {
+            Ok(None)
         }
-        let digest = Sha256::digest(bytes)
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect::<String>();
-        let backup = self
-            .path
-            .with_file_name(format!("settings.before-prompt-presets-v2.{digest}.json"));
+    }
+
+    fn backup_legacy(&self, bytes: &[u8]) -> io::Result<()> {
+        let Some(migration) = Self::migration_backup(bytes)? else {
+            return Ok(());
+        };
+        let backup = self.path.with_file_name(format!(
+            "settings.before-{migration}.{}.json",
+            digest(bytes)
+        ));
         match fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -315,6 +325,37 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         let store = ConfigStore::at_path(root.join("settings.json"));
         (root, store)
+    }
+
+    #[test]
+    fn upgrades_managed_antigravity_once_with_original_settings_backup() {
+        let (root, store) = store();
+        let saved = serde_json::json!({
+            "agent": "antigravity",
+            "unrelated": 42,
+            "external_agents": [],
+            "prompt_presets": default_config().prompt_presets,
+        });
+        let bytes = serde_json::to_vec(&saved).unwrap();
+        let bytes = bytes.as_slice();
+        fs::write(&store.path, bytes).unwrap();
+        let config = store.load();
+        assert_eq!(
+            config.agent,
+            crate::model::AgentKind::External(crate::model::ExternalAgentProfile::ANTIGRAVITY_ID)
+        );
+        let backup = root.join(format!(
+            "settings.before-antigravity-cli.{}.json",
+            digest(bytes)
+        ));
+        assert_eq!(fs::read(backup).unwrap(), bytes);
+        let migrated = fs::read(&store.path).unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&migrated).unwrap();
+        assert_eq!(value["unrelated"], 42);
+        assert_eq!(value["agent"], serde_json::to_value(config.agent).unwrap());
+        assert_eq!(store.load(), config);
+        assert_eq!(fs::read(&store.path).unwrap(), migrated);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

@@ -620,10 +620,6 @@ fn reset_external_agents_ipc_restores_catalog_and_invalidates_only_external_sele
             after.config.agent_preferences.codex,
             before.config.agent_preferences.codex
         );
-        assert_eq!(
-            after.config.agent_preferences.antigravity,
-            before.config.agent_preferences.antigravity
-        );
         assert!(!after
             .config
             .agent_preferences

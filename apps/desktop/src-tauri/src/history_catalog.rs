@@ -5,7 +5,6 @@ use crate::{
     session_history::ProviderHistoryListing,
     session_history_store::{HistorySource, HistoryStore, ListedEntry, ScanToken},
 };
-use sha2::{Digest, Sha256};
 use std::{path::Path, sync::Arc};
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
@@ -49,16 +48,10 @@ pub(crate) fn source(config: &AppConfig, agent: AgentKind) -> Result<HistorySour
                 .iter()
                 .find(|profile| profile.id == id)
                 .ok_or("This Agent preset is no longer available")?;
-            let bytes = serde_json::to_vec(&(&profile.command, &profile.args))
-                .map_err(|error| error.to_string())?;
-            Sha256::digest(bytes)
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect()
+            return HistorySource::external(profile);
         }
         AgentKind::Claude => "managed-claude-v1".into(),
         AgentKind::Codex => "managed-codex-v1".into(),
-        AgentKind::Antigravity => "managed-antigravity-v1".into(),
     };
     Ok(HistorySource { agent, invocation })
 }
@@ -121,18 +114,21 @@ mod tests {
         let managed = [
             (AgentKind::Claude, "managed-claude-v1"),
             (AgentKind::Codex, "managed-codex-v1"),
-            (AgentKind::Antigravity, "managed-antigravity-v1"),
         ];
         for (agent, invocation) in managed {
             assert_eq!(source(&config, agent).unwrap().invocation, invocation);
         }
         let all = sources(&config).unwrap();
-        assert_eq!(all.len(), 3 + config.external_agents.len());
-        assert_eq!(all[2].agent, AgentKind::Antigravity);
-        assert_ne!(all[2], all[3]);
         assert_eq!(
-            all[3].agent,
-            AgentKind::External(config.external_agents[0].id)
+            all.len(),
+            AgentKind::MANAGED.len() + config.external_agents.len()
+        );
+        let preset = crate::model::ExternalAgentProfile::antigravity_preset();
+        let cli = HistorySource::external(&preset).unwrap();
+        assert!(all.contains(&cli));
+        assert_ne!(
+            cli,
+            HistorySource::external(&config.external_agents[0]).unwrap()
         );
     }
 }

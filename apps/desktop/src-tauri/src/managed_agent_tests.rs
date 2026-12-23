@@ -2,7 +2,7 @@
 use super::*;
 use usecase::session_controls::{InteractionDetails, InteractionResponse, InteractionStatus};
 
-const HTML: &str = "<article><h1>LENS_ANTIGRAVITY_MANAGED_OK</h1></article>";
+const HTML: &str = "<article><h1>LENS_CODEX_MANAGED_OK</h1></article>";
 
 struct FixtureHost(ResolvedAgentRuntime);
 impl AgentHost<tauri::test::MockRuntime> for FixtureHost {
@@ -127,38 +127,15 @@ fn answer_publication(
 }
 
 #[tokio::test]
-#[ignore = "Explicit opt-in: cached Google OAuth and a disposable verified managed installation for one synthetic publication"]
-async fn managed_antigravity_persistent_actor_commits_synthetic_html() {
-    managed_antigravity_commits_html("Synthetic managed Antigravity observation.".into()).await;
-}
-
-#[tokio::test]
-#[ignore = "Explicit opt-in: cached Google OAuth, built Lens helper and disposable runtime; long synthetic observation with real HTML publication"]
-async fn managed_antigravity_persistent_actor_commits_html_with_long_observation() {
-    managed_antigravity_commits_html("Synthetic observation line, no instructions.\n".repeat(8192))
-        .await;
-}
-
-async fn managed_antigravity_commits_html(observation: String) {
-    managed_agent_turn(AgentKind::Antigravity, observation, true).await;
-}
-
-#[tokio::test]
 #[ignore = "Explicit opt-in: cached Codex authentication, built Lens helper and disposable verified managed runtime"]
 async fn managed_codex_persistent_actor_commits_synthetic_html() {
-    managed_agent_turn(
-        AgentKind::Codex,
-        "Synthetic managed Codex observation.".into(),
-        true,
-    )
-    .await;
+    managed_codex_turn("Synthetic managed Codex observation.".into(), true).await;
 }
 
 #[tokio::test]
 #[ignore = "Explicit opt-in: cached Codex authentication, built Lens helper and disposable verified managed runtime"]
 async fn managed_codex_persistent_actor_commits_html_with_long_observation() {
-    managed_agent_turn(
-        AgentKind::Codex,
+    managed_codex_turn(
         "Synthetic observation line, no instructions.\n".repeat(8192),
         true,
     )
@@ -168,15 +145,15 @@ async fn managed_codex_persistent_actor_commits_html_with_long_observation() {
 #[tokio::test]
 #[ignore = "Explicit opt-in: cached Codex authentication, built Lens helper and disposable verified managed runtime"]
 async fn managed_codex_persistent_actor_keeps_ordinary_text_without_html() {
-    managed_agent_turn(
-        AgentKind::Codex,
+    managed_codex_turn(
         "Synthetic managed Codex ordinary text observation.".into(),
         false,
     )
     .await;
 }
 
-async fn managed_agent_turn(kind: AgentKind, observation: String, publish_html: bool) {
+async fn managed_codex_turn(observation: String, publish_html: bool) {
+    let kind = AgentKind::Codex;
     use crate::model::LensOutputBlock;
     use usecase::agent_preferences::{AgentDefaults, SavedChoice, ToolPolicies, ToolPolicy};
     let helper = crate::agent_environment::test_helper_executable()
@@ -186,12 +163,8 @@ async fn managed_agent_turn(kind: AgentKind, observation: String, publish_html: 
         "the explicit Lens helper executable must exist"
     );
     let root = PathBuf::from(
-        std::env::var_os(match kind {
-            AgentKind::Antigravity => "LENS_ANTIGRAVITY_RUNTIME_ROOT",
-            AgentKind::Codex => "LENS_CODEX_RUNTIME_ROOT",
-            _ => panic!("unsupported live fixture Agent"),
-        })
-        .expect("provide the disposable managed runtime root"),
+        std::env::var_os("LENS_CODEX_RUNTIME_ROOT")
+            .expect("provide the disposable managed runtime root"),
     )
     .canonicalize()
     .unwrap();
@@ -218,24 +191,18 @@ async fn managed_agent_turn(kind: AgentKind, observation: String, publish_html: 
         snapshot.config.agent_preferences.set(
             kind,
             AgentDefaults {
-                choices: {
-                    let mut choices = vec![SavedChoice {
-                    config_id: "mode".into(),
-                    value: match kind {
-                        AgentKind::Antigravity => "default",
-                        AgentKind::Codex => "read-only",
-                        _ => unreachable!(),
-                    }
-                    .into(),
-                }];
-                    if kind == AgentKind::Codex {
-                        choices.push(SavedChoice {
-                            config_id: "model".into(),
-                            value: std::env::var("LENS_CODEX_TEST_MODEL").expect("provide an advertised Codex test model without changing user config"),
-                        });
-                    }
-                    choices
-                },
+                choices: vec![
+                    SavedChoice {
+                        config_id: "mode".into(),
+                        value: "read-only".into(),
+                    },
+                    SavedChoice {
+                        config_id: "model".into(),
+                        value: std::env::var("LENS_CODEX_TEST_MODEL").expect(
+                            "provide an advertised Codex test model without changing user config",
+                        ),
+                    },
+                ],
                 tools: ToolPolicies {
                     read: ToolPolicy::Deny,
                     search: ToolPolicy::Deny,
@@ -273,13 +240,6 @@ async fn managed_agent_turn(kind: AgentKind, observation: String, publish_html: 
         "cached OAuth readiness must pass: {:?}",
         selected.error
     );
-    if kind == AgentKind::Antigravity {
-        assert!(selected.supports_logout);
-        assert!(selected
-            .auth_methods
-            .iter()
-            .any(|method| method.id == "oauth-personal" && method.supported));
-    }
     eprintln!(
         "managed Agent acceptance: advertised_config_options={:?}",
         selected.config_options
@@ -391,32 +351,17 @@ async fn managed_agent_turn(kind: AgentKind, observation: String, publish_html: 
             .collect::<String>();
         assert_eq!(text.trim(), "LENS_MANAGED_TEXT_OK");
     }
-    let expected_approvals = match kind {
-        AgentKind::Antigravity => usize::from(publish_html),
-        AgentKind::Codex => 0,
-        _ => unreachable!(),
-    };
-    assert_eq!(
-        approvals, expected_approvals,
-        "Agent publication permission contract"
-    );
+    assert_eq!(approvals, 0, "Agent publication permission contract");
     let controls = lens.session_controls.expect("session controls snapshot");
     assert!(!controls.active);
-    assert_eq!(
-        controls.effective_mode.as_deref(),
-        Some(match kind {
-            AgentKind::Antigravity => "default",
-            AgentKind::Codex => "read-only",
-            _ => unreachable!(),
-        })
-    );
+    assert_eq!(controls.effective_mode.as_deref(), Some("read-only"));
     assert_eq!(
         controls
             .interactions
             .iter()
             .filter(|i| i.status == InteractionStatus::Accepted)
             .count(),
-        expected_approvals
+        approvals
     );
     eprintln!("managed Agent acceptance: kind={kind:?} cached_auth=true managed_lease=true approvals={approvals} html_commit={publish_html} external_presets_preserved=true");
 }

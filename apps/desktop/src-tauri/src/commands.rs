@@ -249,8 +249,8 @@ pub(crate) fn save_external_agent_configuration<R: tauri::Runtime>(
             profile.projection_layout = existing.projection_layout;
             *existing = profile;
         } else {
-            if config.external_agents.len() >= 16 {
-                return Err("At most 16 Agent presets are supported.".into());
+            if !config.can_add_external_agent() {
+                return Err("Agent preset limit reached.".into());
             }
             config.external_agents.push(profile);
         }
