@@ -1,0 +1,71 @@
+apps/desktop/src/pages.test.ts
+  s_b6223f8c9c3ca0::t_651df4cbea4e83 2351
+  s_b6223f8c9c3ca0::t_73fab9059ebcc1 2288-2293,2347
+packages/usecase/src/agent_preferences.rs
+  s_b6223f8c9c3ca0::t_40860f22cbec53 60-61,65
+apps/desktop/src-tauri/src/store.rs
+  s_b6223f8c9c3ca0::t_d1440de65fca26 179-181,213-224,226,228-232,330-350
+  s_b6223f8c9c3ca0::t_02b361855f692d 351-353
+  s_b6223f8c9c3ca0::t_5218babd8396fd 354-360
+apps/desktop/src-tauri/src/ui.rs
+  s_b6223f8c9c3ca0::t_651df4cbea4e83 2039,2091
+apps/desktop/src-tauri/src/mcp_apps_validation.rs
+  s_b6223f8c9c3ca0::t_df1030e252aaee 44
+packages/usecase/src/model.rs
+  s_b6223f8c9c3ca0::t_40860f22cbec53 454-468,472-473,566
+  s_b6223f8c9c3ca0::t_67913ab7955a21 570-601,603-609,611-614,623,628,639,642,1380,1417-1430,1432-1460
+  s_b6223f8c9c3ca0::t_8c3871c55e393b 25,62,84-95,356-359,384,431-434,446-448,549,559-565,567,569,1461-1497,1562,1576
+apps/desktop/src-tauri/src/session_history_store.rs
+  s_b6223f8c9c3ca0::t_64af13b613286d 312-322,1023-1069
+  s_b6223f8c9c3ca0::t_0d8331b6187df9 4
+  s_b6223f8c9c3ca0::t_569d567cd891a7 24-27
+  s_b6223f8c9c3ca0::t_65420637c07b9f 2,18-23,28-31,282,284,291-294,305-311,1070-1072,1120
+apps/desktop/src-tauri/src/commands.rs
+  s_b6223f8c9c3ca0::t_651df4cbea4e83 252-253
+apps/desktop/src-tauri/src/managed_agent_tests.rs
+  s_b6223f8c9c3ca0::t_af8c1ba3db6713 1-4,6-367
+  s_b6223f8c9c3ca0::t_fd6454eebe09db 5
+apps/desktop/src-tauri/src/external_agent_tests.rs
+  s_b6223f8c9c3ca0::t_b244a2529d37fc 403
+  s_b6223f8c9c3ca0::t_f80aaea924c36c 389-392
+  s_b6223f8c9c3ca0::t_e09439ece9e4f0 375-388,394-395,398-400,410,415-416
+apps/desktop/src-tauri/src/agent.rs
+  s_b6223f8c9c3ca0::t_651df4cbea4e83 5782-5783
+apps/desktop/src-tauri/src/history_catalog.rs
+  s_b6223f8c9c3ca0::t_64af13b613286d 123-125
+  s_b6223f8c9c3ca0::t_0d8331b6187df9 129-131
+  s_b6223f8c9c3ca0::t_7ff9a784c11b66 51,126-128
+apps/desktop/src-tauri/src/agent_runtime.rs
+  s_b6223f8c9c3ca0::t_651df4cbea4e83 683
+  s_b6223f8c9c3ca0::t_af8c1ba3db6713 698-714,858,1365-1373,1375,1377,1379-1380,1402,1598-1606
+README.md
+  s_b6223f8c9c3ca0::t_7a066fc0aa0cc1 34
+apps/desktop/src-tauri/src/lib.rs
+  s_b6223f8c9c3ca0::t_e7e79efed57e71 254
+apps/desktop/src/pages/settings-page.ts
+  s_b6223f8c9c3ca0::t_2de9b5f38bf0ac 238
+packages/ui/src/components/settings/lens-agent-settings.test.ts
+  s_b6223f8c9c3ca0::t_a736726165c381 647-652,670,680-686,709
+apps/desktop/tests/fixtures/workspace-contracts.json
+  s_b6223f8c9c3ca0::t_6135164685409f 1
+packages/ui/src/contracts/lens.ts
+  s_b6223f8c9c3ca0::t_611f8eb8b240d1 1
+packages/ui/src/presentation/view-model.test.ts
+  s_b6223f8c9c3ca0::t_031e74680b9d36 80,94-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d5dd36ad6c634ed4855fe3cb3a08d23d145e289",
+  "prompts": {},
+  "sessions": {
+    "s_b6223f8c9c3ca0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0aa-ed5b-70d0-92b3-fd5e1b615e3a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
