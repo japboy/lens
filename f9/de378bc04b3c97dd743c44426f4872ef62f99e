@@ -1,0 +1,19 @@
+apps/desktop/src-tauri/src/session_history_store.rs
+  s_b6223f8c9c3ca0::t_f17a05e9a4d09c 1059-1061
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f9de378bc04b3c97dd743c44426f4872ef62f99e",
+  "prompts": {},
+  "sessions": {
+    "s_b6223f8c9c3ca0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0aa-ed5b-70d0-92b3-fd5e1b615e3a",
+        "model": "unknown"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
