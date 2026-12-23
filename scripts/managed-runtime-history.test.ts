@@ -57,10 +57,21 @@ describe("managed bootstrap identity retention", () => {
     const historyPath = "apps/desktop/src-tauri/agent-runtime/pnpm-history.toml";
     const modern: Record<string, string> = {
       ...texts,
+      "package.json": '{"packageManager":"pnpm@12.6.0"}',
       [historyPath]: `[[previous]]\nversion="11.22.0"\narchive_digest="sha512:${digest}"`,
     };
     const before = bootstrapIdentities((path) => legacy[path] ?? null);
     const after = bootstrapIdentities((path) => modern[path] ?? null);
+    const fromManifest = (packageManager: string | undefined) =>
+      bootstrapIdentities((path) => {
+        if (path === "mise.toml") return '[tools]\nnode="24.21.0"';
+        if (path === "package.json") return JSON.stringify({ packageManager });
+        return modern[path] ?? null;
+      });
+    expect(fromManifest("pnpm@12.6.0")).toEqual(after);
+    expect(() => fromManifest("pnpm@12.7.0")).toThrow("pnpm lock");
+    for (const invalid of [undefined, "npm@12.6.0", "pnpm@^12.6.0"])
+      expect(() => fromManifest(invalid)).toThrow("packageManager");
     expect(after.pnpm).toEqual([
       ["12.6.0", `sha256:${"c".repeat(64)}`],
       ["11.22.0", `sha512:${digest}`],

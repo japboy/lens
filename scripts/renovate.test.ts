@@ -96,6 +96,16 @@ describe("Release Please dependency synchronization", () => {
   });
 });
 
+it("selects pnpm only through the root packageManager", () => {
+  for (const member of MEMBERS.filter((entry) => entry.ecosystem === "pnpm")) {
+    const path = `${member.directory}/package.json`;
+    const manifest = JSON.parse(read(path));
+    expect(manifest).not.toHaveProperty("engines.pnpm");
+    expect(manifest).not.toHaveProperty("devEngines.packageManager");
+    expect(Object.hasOwn(manifest, "packageManager")).toBe(member.directory === ".");
+  }
+});
+
 describe("Vite workspace synchronization", () => {
   it("uses one exact version across every adapter and consumer declaration", () => {
     const versions = MEMBERS.filter((member) => member.ecosystem === "pnpm").flatMap((member) => {

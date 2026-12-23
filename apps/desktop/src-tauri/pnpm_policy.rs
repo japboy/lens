@@ -1,4 +1,4 @@
-//! Development configuration owns pnpm; its lock owns the native archive identity.
+//! The root packageManager selects pnpm; mise.lock owns the native archive identity.
 use std::{fs, path::Path};
 pub const INPUTS: [&str; 4] = [
     "mise.toml",
@@ -16,14 +16,11 @@ pub struct PnpmPolicy {
     pub previous: Vec<(String, String)>,
 }
 pub fn read(root: &Path) -> Result<PnpmPolicy, String> {
-    let texts = INPUTS
-        .iter()
-        .map(|path| fs::read_to_string(root.join(path)).map_err(|e| format!("{path}: {e}")))
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut policy = parse(&texts[0], &texts[1])?;
-    for (path, text) in INPUTS[2..].iter().zip(&texts[2..]) {
-        validate_package(path, text, &policy.version)?;
-    }
+    let [config, lock, package, desktop] =
+        INPUTS.map(|path| fs::read_to_string(root.join(path)).map_err(|e| format!("{path}: {e}")));
+    validate_mise(&config?)?;
+    validate_package("apps/desktop/package.json", &desktop?)?;
+    let mut policy = parse(&package?, &lock?)?;
     policy.previous = parse_history(
         &fs::read_to_string(root.join(HISTORY_INPUT))
             .map_err(|e| format!("{HISTORY_INPUT}: {e}"))?,
@@ -38,20 +35,33 @@ pub fn read(root: &Path) -> Result<PnpmPolicy, String> {
     }
     Ok(policy)
 }
-pub fn validate_package(path: &str, text: &str, version: &str) -> Result<(), String> {
-    let package: serde_json::Value =
-        serde_json::from_str(text).map_err(|e| format!("{path}: {e}"))?;
-    let manager = package.get("packageManager");
-    if package["engines"]["pnpm"].as_str() != Some(version)
-        || ((path == "package.json" || manager.is_some())
-            && manager.and_then(serde_json::Value::as_str)
-                != Some(format!("pnpm@{version}").as_str()))
-    {
-        return Err(format!(
-            "{path}: engines.pnpm and packageManager must equal mise pnpm version {version}"
-        ));
+pub fn validate_mise(text: &str) -> Result<(), String> {
+    let config: toml::Value = toml::from_str(text).map_err(|e| format!("mise.toml: {e}"))?;
+    let enabled = config
+        .get("settings")
+        .and_then(|v| v.get("idiomatic_version_file_enable_tools"))
+        .and_then(toml::Value::as_array)
+        .is_some_and(|tools| tools.iter().any(|v| v.as_str() == Some("pnpm")));
+    if !enabled || config.get("tools").and_then(|v| v.get("pnpm")).is_some() {
+        return Err(
+            "mise.toml: enable pnpm via idiomatic_version_file_enable_tools and omit tools.pnpm"
+                .into(),
+        );
     }
     Ok(())
+}
+pub fn validate_package(path: &str, text: &str) -> Result<serde_json::Value, String> {
+    let package: serde_json::Value =
+        serde_json::from_str(text).map_err(|e| format!("{path}: {e}"))?;
+    if package["engines"].get("pnpm").is_some()
+        || package["devEngines"].get("packageManager").is_some()
+        || (path != "package.json" && package.get("packageManager").is_some())
+    {
+        return Err(format!(
+            "{path}: only the root packageManager may select pnpm"
+        ));
+    }
+    Ok(package)
 }
 fn exact_version(version: &str) -> bool {
     let parts: Vec<_> = version.split('.').collect();
@@ -68,13 +78,12 @@ fn hex_digest(value: &str, size: usize) -> bool {
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
-pub fn parse(config: &str, lock: &str) -> Result<PnpmPolicy, String> {
-    let config: toml::Value = toml::from_str(config).map_err(|e| format!("mise.toml: {e}"))?;
-    let version = config
-        .get("tools")
-        .and_then(|v| v.get("pnpm"))
-        .and_then(toml::Value::as_str)
-        .ok_or("mise.toml: tools.pnpm must be one exact version")?;
+pub fn parse(package: &str, lock: &str) -> Result<PnpmPolicy, String> {
+    let package = validate_package("package.json", package)?;
+    let version = package["packageManager"]
+        .as_str()
+        .and_then(|manager| manager.strip_prefix("pnpm@"))
+        .ok_or("package.json: packageManager must specify pnpm@x.y.z")?;
     if !exact_version(version) || version.split('.').next() != Some("12") {
         return Err("managed pnpm requires an exact stable 12.x.y native version".into());
     }
@@ -91,7 +100,7 @@ pub fn parse(config: &str, lock: &str) -> Result<PnpmPolicy, String> {
         || entry.get("backend").and_then(toml::Value::as_str) != Some("aqua:pnpm/pnpm")
     {
         return Err(
-            "mise.lock: pnpm version/backend must match mise.toml and aqua:pnpm/pnpm".into(),
+            "mise.lock: pnpm version/backend must match package.json and aqua:pnpm/pnpm".into(),
         );
     }
     let archive_name = "pnpm-darwin-arm64.tar.gz".to_string();
