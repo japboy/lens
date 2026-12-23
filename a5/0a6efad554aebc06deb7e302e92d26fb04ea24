@@ -1,0 +1,21 @@
+packages/ui/src/components/settings/lens-agent-settings.test.ts
+  s_04ceb579e2c441::t_5dbd13b5f8bf3b 424-451
+packages/ui/src/components/settings/lens-agent-settings.ts
+  s_04ceb579e2c441::t_9589e93c169398 34-36,138-140,142,217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a50a6efad554aebc06deb7e302e92d26fb04ea24",
+  "prompts": {},
+  "sessions": {
+    "s_04ceb579e2c441": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0b7-594d-77d3-9360-0bcad83c27f3",
+        "model": "unknown"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
