@@ -1,0 +1,67 @@
+apps/desktop/src-tauri/tests/pnpm_policy.rs
+  s_fb63e1d5520654::t_f28fc7d525a595 3,14,22,36,41,53,57-71,73
+apps/desktop/src-tauri/pnpm_policy.rs
+  s_fb63e1d5520654::t_b3a0445de05ecc 1,19-23,38-53,56-58,61,64,81-86,103
+apps/desktop/package.json
+  s_fb63e1d5520654::t_a22bd50f5560d1 38
+apps/ui-preview/package.json
+  s_fb63e1d5520654::t_39b4a4a5608941 26
+mise.lock
+  s_fb63e1d5520654::t_d73a0ccb7e0b8d 84,88-89,92-93,96-97,100-101,104-105,108-109,112-113
+package.json
+  s_fb63e1d5520654::t_9847512f7ac1e7 20
+packages/adapter-lit-prerenderer/package.json
+  s_fb63e1d5520654::t_b1b062051f4848 29
+packages/adapter-math-renderer/package.json
+  s_fb63e1d5520654::t_eab4b64dc0ef5f 30
+packages/adapter-mcp-apps-host/package.json
+  s_fb63e1d5520654::t_0729aff4aed7a1 27
+packages/adapter-mcp-apps-view/package.json
+  s_fb63e1d5520654::t_76cbf7c5c5f355 29
+packages/ui/package.json
+  s_fb63e1d5520654::t_dde8075d1ffce5 93
+scripts/ci-native-inputs.ts
+  s_fb63e1d5520654::t_4262ed2ea1d6fe 46
+mise.toml
+  s_665a9bce6d2334::t_2c2edc42e3f3ef 2,8
+renovate.json5
+  s_fb63e1d5520654::t_4b28f86dddc8f1 145-147
+scripts/managed-runtime-history.test.ts
+  s_2c122655f6d284::t_239dbdcc863d7d 60,65-74
+scripts/managed-runtime-history.ts
+  s_fb63e1d5520654::t_812f662144e598 26,33-36,52-55
+scripts/renovate.test.ts
+  s_fb63e1d5520654::t_c826a20c8741dc 99-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2b108df9d632f436b4d7dfcd74eed4f9c6072387",
+  "prompts": {},
+  "sessions": {
+    "s_2c122655f6d284": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0fd-2c34-75f3-b8ed-fa9f0c57f044",
+        "model": "unknown"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    },
+    "s_665a9bce6d2334": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a10e-f9ab-7862-984a-b223dd1429ad",
+        "model": "unknown"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    },
+    "s_fb63e1d5520654": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0fc-ebdf-7e23-ad62-9eaf8cd09ce5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
