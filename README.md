@@ -31,7 +31,7 @@ You will need:
 ## How to use
 
 1. Open Lens, then right-click its menu bar icon and choose **Settings...**.
-2. Under **Agent → Connection**, choose **ChatGPT Codex**, **Claude Code**, or **Google Antigravity**. Lens downloads the required Agent software on first selection; follow the authentication prompts and allow the requested macOS permissions.
+2. Under **Agent → Connection**, choose an Agent and follow the authentication and macOS permission prompts. Lens downloads **ChatGPT Codex** and **Claude Code** on first selection. For **Google Antigravity**, install [Antigravity CLI](https://antigravity.google/docs/ide/extensions/acp/) separately and sign in with `agy`. The preset runs `agy acp --process-per-session`.
 3. Click the menu bar icon to select a window. Use **+** in the preview to add more windows, up to four, then click the checkmark to start.
 4. Read the result in **Interpretation**. Open **Source** to inspect the content sent to the Agent.
 5. Use **Pause Updates** and **Resume Updates** to control automatic updates. Close the Lens window to stop; click the menu bar icon again to select new windows.

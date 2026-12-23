@@ -2036,7 +2036,7 @@ mod tests {
         for agent in [
             AgentKind::Claude,
             AgentKind::Codex,
-            AgentKind::Antigravity,
+            AgentKind::External(crate::model::ExternalAgentProfile::antigravity_preset().id),
             AgentKind::External(external.id),
         ] {
             let state = AgentSelectionState {
@@ -2088,7 +2088,7 @@ mod tests {
                 "ChatGPT Codex",
                 "Claude Code",
                 "GitHub Copilot",
-                "Google Antigravity",
+                "Goose",
                 "Z first"
             ]
         );

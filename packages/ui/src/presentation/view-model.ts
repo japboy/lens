@@ -18,7 +18,6 @@ import type {
 export const AGENT_LABEL: Record<ManagedAgentKind, string> = {
   claude: "Claude Code",
   codex: "ChatGPT Codex",
-  antigravity: "Google Antigravity",
 };
 
 /** ASCII case folding, then Unicode scalar order, matching Rust str ordering. */

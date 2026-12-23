@@ -1,4 +1,4 @@
-export const MANAGED_AGENTS = ["claude", "codex", "antigravity"] as const;
+export const MANAGED_AGENTS = ["claude", "codex"] as const;
 export type ManagedAgentKind = (typeof MANAGED_AGENTS)[number];
 export type AgentKind = ManagedAgentKind | { external: string };
 export interface ExternalAgentDraft {

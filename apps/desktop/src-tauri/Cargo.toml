@@ -36,7 +36,6 @@ port-platform.workspace = true
 adapter-mcp-server.workspace = true
 agent-client-protocol = { version = "=3.3.0", features = ["process"] }
 base64.workspace = true
-httpdate = "=1.0.4"
 dirs = "=7.0.0"
 flate2 = "=1.1.11"
 libc = "=0.2.191"
@@ -75,7 +74,6 @@ tokio = { version = "=1.54.2", features = [
   "time",
 ] }
 uuid.workspace = true
-zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
 tokio-util = { version = "=0.7.20", features = ["compat"] }

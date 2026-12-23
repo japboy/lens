@@ -37,12 +37,11 @@ fn selected_agent(
     match value {
         None | Some("codex") => Ok(model::AgentKind::Codex),
         Some("claude") => Ok(model::AgentKind::Claude),
-        Some("antigravity") => Ok(model::AgentKind::Antigravity),
         Some(value) => {
             let id = value
                 .strip_prefix("external:")
                 .and_then(|id| Uuid::parse_str(id).ok())
-                .ok_or("LENS_VALIDATE_MCP_APPS_AGENT must be claude, codex, antigravity, or external:<UUID>")?;
+                .ok_or("LENS_VALIDATE_MCP_APPS_AGENT must be claude, codex, or external:<UUID>")?;
             if !external_agents.iter().any(|profile| profile.id == id) {
                 return Err("Acceptance Agent must name a configured external Agent".into());
             }
@@ -272,7 +271,6 @@ mod tests {
         for (value, expected) in [
             ("claude", model::AgentKind::Claude),
             ("codex", model::AgentKind::Codex),
-            ("antigravity", model::AgentKind::Antigravity),
         ] {
             assert_eq!(selected_agent(Some(value), &profiles), Ok(expected));
         }
