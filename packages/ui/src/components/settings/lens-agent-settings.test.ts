@@ -421,6 +421,34 @@ it("releases the document Escape listener on removal and reconnects without stal
   }
 });
 
+it.each([true, false])(
+  "allows 16 ordinary presets including drafts with reserved Antigravity present: %s",
+  async (includeAntigravity) => {
+    const { element } = await mount();
+    const ordinary = Array.from({ length: 15 }, (_, index) => ({
+      id: `profile-${index + 1}`,
+      name: "Google Antigravity",
+      command: "agy",
+      args: ["acp"],
+    }));
+    const renamed = {
+      id: "3a6c681c-989a-4132-a8cd-1c82025a457d",
+      name: "Renamed preset",
+      command: "/custom/agy",
+      args: ["acp"],
+    };
+    element.profiles = includeAntigravity ? [...ordinary, renamed] : ordinary;
+    await element.updateComplete;
+    expect(button(element, "Add Preset").disabled).toBe(false);
+    button(element, "Add Preset").click();
+    await element.updateComplete;
+    expect(button(element, "Add Preset").disabled).toBe(true);
+    button(element, "Discard Draft").click();
+    await element.updateComplete;
+    expect(button(element, "Add Preset").disabled).toBe(false);
+  },
+);
+
 it("keeps Add Preset available while Claude is displayed", async () => {
   const { element } = await mount();
   element.selection = { ...element.selection!, candidate: "claude" };
