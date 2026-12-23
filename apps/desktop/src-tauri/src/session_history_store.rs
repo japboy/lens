@@ -1056,8 +1056,9 @@ mod tests {
         let edited = crate::history_catalog::source(&config, agent).unwrap();
         for _ in 0..2 {
             let store = HistoryStore::open(&path).unwrap();
-            assert_eq!(store.entries(&cli, "/work").unwrap(), [entry.clone()]);
-            assert_eq!(store.entries(&source(), "/work").unwrap(), [entry.clone()]);
+            let expected = std::slice::from_ref(&entry);
+            assert_eq!(store.entries(&cli, "/work").unwrap(), expected);
+            assert_eq!(store.entries(&source(), "/work").unwrap(), expected);
             assert!(store.entries(&edited, "/work").unwrap().is_empty());
             assert_eq!(
                 store
