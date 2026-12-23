@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.13.0](https://github.com/japboy/lens/compare/v0.12.0...v0.13.0) (2026-12-23)
+
+
+### Features
+
+* **domain:** namespace selected window IDs ([#256](https://github.com/japboy/lens/issues/256)) ([a27ee32](https://github.com/japboy/lens/commit/a27ee3212af417c822da17605fb89e54d057ba3d)), refs [#209](https://github.com/japboy/lens/issues/209)
+* **windows:** add cooperative acquisition fixture ([#257](https://github.com/japboy/lens/issues/257)) ([e4913c8](https://github.com/japboy/lens/commit/e4913c89d02d3be3770b58edd464083c8e171b50))
+
+
+### Bug Fixes
+
+* **agents:** migrate Antigravity to the CLI preset ([#269](https://github.com/japboy/lens/issues/269)) ([e7ffc43](https://github.com/japboy/lens/commit/e7ffc436814d457181e2946cb2986266c00439a0))
+* **deps:** integrate Renovate dependency updates ([#265](https://github.com/japboy/lens/issues/265)) ([36d4501](https://github.com/japboy/lens/commit/36d45013be52dc759f9cb35f339d19f84ab3178a))
+* **deps:** integrate Renovate updates and handle null sanitized fragments ([#268](https://github.com/japboy/lens/issues/268)) ([7d1fb5e](https://github.com/japboy/lens/commit/7d1fb5e3f8d0c37018d8f24658f773148b74ba0e))
+* **deps:** update tauri dependencies ([#260](https://github.com/japboy/lens/issues/260)) ([d6b8e6d](https://github.com/japboy/lens/commit/d6b8e6d2800997b0414cba14494f0aadaacdcf0c))
+* **desktop:** scope Unix dependencies by target ([#251](https://github.com/japboy/lens/issues/251)) ([1512720](https://github.com/japboy/lens/commit/1512720d11325e08d5d6aaf7893bec270578bae2)), refs [#210](https://github.com/japboy/lens/issues/210)
+* **tooling:** unblock focused Windows verification ([#255](https://github.com/japboy/lens/issues/255)) ([87d53ca](https://github.com/japboy/lens/commit/87d53caeef1b1dd0d1817fefcf5db2c3a75f8a70))
+
 ## [0.12.0](https://github.com/japboy/lens/compare/v0.11.0...v0.12.0) (2026-11-18)
 
 
