@@ -23,15 +23,17 @@ export function bootstrapIdentities(read: Read): { node: Identity[]; pnpm: Ident
   const config = table(read("mise.toml") ?? "");
   const lock = table(read("mise.lock") ?? "");
   // Artifact formats are validated by the required Rust build. This gate compares identities.
-  const current = (tool: string): Identity => {
-    const version = textField(config.tools as Record<string, unknown>, tool);
+  const current = (tool: "node" | "pnpm", version: string): Identity => {
     const entries = (lock.tools as Record<string, unknown>)[tool] as Record<string, unknown>[];
     if (!Array.isArray(entries) || entries.length !== 1 || entries[0]?.version !== version)
       throw new Error(`${tool} lock must identify its declared version`);
     const artifact = entries[0]["platforms.macos-arm64"] as Record<string, unknown>;
     return [version, textField(artifact, "checksum")];
   };
-  const [nodeVersion, nodeDigest] = current("node");
+  const [nodeVersion, nodeDigest] = current(
+    "node",
+    textField(config.tools as Record<string, unknown>, "node"),
+  );
   const nodeHistory = read(nodeHistoryPath);
   const node: Identity[] = [
     [nodeVersion, nodeDigest.replace(/^sha256:/u, "")],
@@ -47,7 +49,10 @@ export function bootstrapIdentities(read: Read): { node: Identity[]; pnpm: Ident
   } else {
     const history = read("apps/desktop/src-tauri/agent-runtime/pnpm-history.toml");
     if (!history) throw new Error("Explicit pnpm history required");
-    pnpm = [current("pnpm"), ...previous(table(history).previous, "archive_digest")];
+    const manifest = JSON.parse(read("package.json") ?? "{}") as Record<string, unknown>;
+    const version = /^pnpm@(\d+\.\d+\.\d+)$/u.exec(textField(manifest, "packageManager"))?.[1];
+    if (!version) throw new Error("packageManager must declare an exact pnpm version");
+    pnpm = [current("pnpm", version), ...previous(table(history).previous, "archive_digest")];
   }
   return { node, pnpm };
 }

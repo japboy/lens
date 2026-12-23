@@ -43,7 +43,7 @@ export const NATIVE_BUILD_INPUTS = {
     inputs: ["mise.toml", "mise.lock", "package.json", "apps/desktop/package.json"],
   },
   "apps/desktop/src-tauri/pnpm_policy.rs": {
-    digest: "bcfa155bade8b2d422b2c615097033f2b9176607a6821c784655090dd77ebdc7",
+    digest: "b6adbc0abb988b8b10e5493a7a86718555e742a91b4b43b0d117a27bb6f04e3b",
     inputs: [
       "mise.toml",
       "mise.lock",

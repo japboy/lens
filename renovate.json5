@@ -142,8 +142,9 @@
       separateMajorMinor: false,
     },
     {
-      description: "Development and managed Agent pnpm share the mise version and native artifact lock.",
-      matchManagers: ["npm", "mise"],
+      description: "Development and managed Agents use the root packageManager version. Refresh mise.lock with mise lock pnpm.",
+      matchManagers: ["npm"],
+      matchDepTypes: ["packageManager"],
       matchPackageNames: ["pnpm"],
       groupName: "pnpm",
       separateMajorMinor: false,
