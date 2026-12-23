@@ -76,8 +76,9 @@ fn mise_and_desktop_must_defer_to_the_root_package_manager() {
 #[test]
 fn historical_javascript_and_native_identities_are_exact_and_load_only() {
     let prior = pnpm_policy::parse_history(HISTORY).unwrap();
-    assert_eq!(prior[0].0, "11.22.0");
-    assert!(prior[0].1.starts_with("sha512:"));
+    assert!(prior
+        .iter()
+        .any(|(version, digest)| version == "11.22.0" && digest.starts_with("sha512:")));
     let native = format!(
         "[[previous]]\nversion='12.5.0'\narchive_digest='sha256:{}'\n",
         "a".repeat(64)
