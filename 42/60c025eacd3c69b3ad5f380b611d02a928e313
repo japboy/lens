@@ -1,0 +1,19 @@
+README.md
+  s_b6223f8c9c3ca0::t_d90f6aad7e6a72 7,28,34,39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4260c025eacd3c69b3ad5f380b611d02a928e313",
+  "prompts": {},
+  "sessions": {
+    "s_b6223f8c9c3ca0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a0aa-ed5b-70d0-92b3-fd5e1b615e3a",
+        "model": "unknown"
+      },
+      "human_author": "Yu I. <84360+japboy@users.noreply.github.com>"
+    }
+  }
+}
